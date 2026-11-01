@@ -21,6 +21,11 @@ on:
         type: string
         required: false
         default: ''
+      architecture:
+        description: GitHub runner architecture for a future deterministic build
+        type: string
+        required: false
+        default: amd64
     outputs:
       version:
         value: ${{ jobs.build.outputs.version }}
@@ -46,7 +51,7 @@ jobs:
       upstream_sha: ${{ steps.core.outputs.upstream_sha }}
       release_tag: ${{ steps.core.outputs.release_tag }}
     timeout-minutes: 60
-    runs-on: ubuntu-24.04
+    runs-on: ${{ inputs.architecture == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
 
     steps:
       - name: Check out patch source
@@ -75,7 +80,9 @@ jobs:
           CORE_COMMIT: ${{ inputs.core_source_commit }}
           PATCH_COMMIT: ${{ inputs.patch_source_commit }}
           TARGET_OPENCLAW_VERSION: ${{ inputs.target_version }}
+          BUILD_ARCHITECTURE: ${{ inputs.architecture }}
         run: |
+          [[ "$BUILD_ARCHITECTURE" == amd64 || "$BUILD_ARCHITECTURE" == arm64 ]]
           [[ "$CORE_COMMIT" =~ ^[0-9a-f]{40}$ && "$PATCH_COMMIT" =~ ^[0-9a-f]{40}$ ]]
           test "$(git -C core-source rev-parse HEAD)" = "$CORE_COMMIT"
           test "$(git rev-parse HEAD)" = "$PATCH_COMMIT"
